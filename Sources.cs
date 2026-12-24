@@ -298,12 +298,12 @@ namespace LoadTray
         {
             switch (name.ToLowerInvariant())
             {
-                case "unity": return command.IndexOf("AssetImportWorker", StringComparison.OrdinalIgnoreCase) >= 0 ? "Unity, імпорт асетів" : "Unity";
-                case "unityshadercompiler": return "Unity, шейдери";
+                case "unity": return command.IndexOf("AssetImportWorker", StringComparison.OrdinalIgnoreCase) >= 0 ? "Unity, asset import" : "Unity";
+                case "unityshadercompiler": return "Unity, shaders";
                 case "bee_backend": case "dotnet": case "msbuild": case "vbcscompiler": case "csc":
-                case "unity.ilpp.runner": case "il2cpp": return "Збірка C#";
+                case "unity.ilpp.runner": case "il2cpp": return "C# build";
                 case "code": return "VS Code";
-                case "msmpeng": return "Антивірус Windows";
+                case "msmpeng": return "Windows Defender";
                 case "com.docker.backend": return "Docker Desktop";
                 default: return name;
             }
@@ -313,7 +313,7 @@ namespace LoadTray
         {
             switch (name)
             {
-                case "vitest": case "jest": case "playwright": return char.ToUpper(name[0]) + name.Substring(1) + " (тести)";
+                case "vitest": case "jest": case "playwright": return char.ToUpper(name[0]) + name.Substring(1) + " (tests)";
                 case "claude": return "Claude Code";
                 case "vscode": return "VS Code (WSL2)";
                 case "eslint": return "ESLint";
@@ -328,7 +328,7 @@ namespace LoadTray
             string s = image.Split('@')[0];
             s = s.Substring(s.LastIndexOf('/') + 1).Split(':')[0];
             if (s == "" || s.StartsWith("sha256")) s = name;
-            return char.ToUpper(s[0]) + s.Substring(1) + " (контейнер)";
+            return char.ToUpper(s[0]) + s.Substring(1) + " (container)";
         }
     }
 
@@ -423,11 +423,11 @@ namespace LoadTray
             if (resets > 0) l.Resets = Epoch.AddSeconds(resets);
             int minutes;
             if (int.TryParse(window, out minutes))
-                l.Window = minutes == 10080 ? "тиждень" : minutes >= 2880 ? minutes / 1440 + " дн." : minutes >= 60 ? minutes / 60 + " год" : "";
-            else if (window.StartsWith("session")) l.Window = "5 год";
+                l.Window = minutes == 10080 ? "week" : minutes >= 2880 ? minutes / 1440 + " days" : minutes >= 60 ? minutes / 60 + " hours" : "";
+            else if (window.StartsWith("session")) l.Window = "5 hours";
             else
             {
-                l.Window = "тиждень";
+                l.Window = "week";
                 int at = window.IndexOf('(');
                 string model = at < 0 ? "" : window.Substring(at + 1).TrimEnd(')');
                 if (model != "" && model != "all models") { l.Window += ", " + model; l.Model = true; }
@@ -682,14 +682,14 @@ namespace LoadTray
                     s.Rows.AddRange(rows);
                     containers = rows.Sum(r => r.Cpu); containerMem = rows.Sum(r => r.Mem);
                 }
-                catch (Exception) { s.DockerNote = "Docker не відповідає"; dockerAgain = DateTime.UtcNow.AddSeconds(30); }
+                catch (Exception) { s.DockerNote = "Docker is not answering"; dockerAgain = DateTime.UtcNow.AddSeconds(30); }
 
             if (s.WslSeen)
             {
                 // What no single process explains: Docker itself, the system, processes that lived between two samples.
                 double known = distroCpu + containers;
                 long knownMem = distroMem + containerMem;
-                s.Rows.Add(new Row { Label = "WSL2: система, Docker, короткі процеси", Cpu = Math.Max(0, s.WslCpu - known), Mem = Math.Max(0, s.WslUsed - knownMem) });
+                s.Rows.Add(new Row { Label = "WSL2: system, Docker, short processes", Cpu = Math.Max(0, s.WslCpu - known), Mem = Math.Max(0, s.WslUsed - knownMem) });
             }
             return s;
         }
@@ -743,7 +743,7 @@ namespace LoadTray
                 if (d.AddTo(s)) s.WslSeen = true;
             }
             foreach (var r in s.Rows.Skip(before)) { distroCpu += r.Cpu; distroMem += r.Mem; }
-            if (!s.WslSeen) s.WslNote = distros.Count > 0 ? "WSL2: читаю…" : "WSL2: тихо";
+            if (!s.WslSeen) s.WslNote = distros.Count > 0 ? "WSL2: reading…" : "WSL2: quiet";
         }
 
         Place FindLinux(string path)

@@ -27,18 +27,18 @@ namespace LoadTray
     static class View
     {
         public static readonly int Threads = Environment.ProcessorCount;
-        static readonly CultureInfo Ua = CultureInfo.GetCultureInfo("uk-UA");
+        static readonly CultureInfo En = CultureInfo.InvariantCulture;
 
         public static double Share(double cores) { return Math.Min(1, cores / Threads); }
         public static string Percent(double share)
         {
             double p = share * 100;
-            return p < 0.05 ? "0%" : p.ToString(p < 9.95 ? "0.0" : "0", Ua) + "%";
+            return p < 0.05 ? "0%" : p.ToString(p < 9.95 ? "0.0" : "0", En) + "%";
         }
         public static string Size(long bytes)
         {
             double g = bytes / 1073741824.0;
-            return g >= 0.095 ? g.ToString(g < 9.95 ? "0.0" : "0", Ua) + " ГБ" : (bytes >> 20) + " МБ";
+            return g >= 0.095 ? g.ToString(g < 9.95 ? "0.0" : "0", En) + " GB" : (bytes >> 20) + " MB";
         }
 
         static bool Notable(double cpu, long mem) { return Share(cpu) >= 0.01 || mem >= 300L << 20; }
@@ -64,10 +64,10 @@ namespace LoadTray
                     items.AddRange(Lines(t, 4));
                 }
             }
-            if (items.Count == 0) items.Add(new Item { Level = 3, Text = "Проєкти зараз нічого не навантажують" });
-            if (quiet.Count > 0) items.Add(new Item { Level = 3, Text = "Тихо: " + string.Join(", ", quiet) });
+            if (items.Count == 0) items.Add(new Item { Level = 3, Text = "No project is loading the PC right now" });
+            if (quiet.Count > 0) items.Add(new Item { Level = 3, Text = "Quiet: " + string.Join(", ", quiet) });
             var other = s.Rows.Where(r => r.Project == "").ToList();
-            items.Add(new Item { Text = "Інше", Cpu = other.Sum(r => r.Cpu), Mem = other.Sum(r => r.Mem) });
+            items.Add(new Item { Text = "Other", Cpu = other.Sum(r => r.Cpu), Mem = other.Sum(r => r.Mem) });
             items.AddRange(Lines(other, 5));
             foreach (string note in new[] { s.WslNote, s.DockerNote })
                 if (note != "") items.Add(new Item { Level = 3, Text = note });
@@ -90,8 +90,8 @@ namespace LoadTray
         {
             if (l.Resets == DateTime.MinValue) return "";
             var t = l.Resets - DateTime.UtcNow;
-            if (t <= TimeSpan.Zero) return "вже скинувся";
-            return t.TotalDays >= 1 ? (int)t.TotalDays + " д" + (t.Hours > 0 ? " " + t.Hours + " год" : "") : t.TotalHours >= 1 ? (int)t.TotalHours + " год " + t.Minutes + " хв" : Math.Max(1, t.Minutes) + " хв";
+            if (t <= TimeSpan.Zero) return "already reset";
+            return t.TotalDays >= 1 ? (int)t.TotalDays + "d" + (t.Hours > 0 ? " " + t.Hours + "h" : "") : t.TotalHours >= 1 ? (int)t.TotalHours + "h " + t.Minutes + "m" : Math.Max(1, t.Minutes) + "m";
         }
 
         /// <summary>When the number was measured, if that is no longer recent.</summary>
@@ -100,7 +100,7 @@ namespace LoadTray
             var age = DateTime.UtcNow - l.Measured;
             if (age.TotalMinutes < (l.Who == "Claude" ? 30 : 720)) return "";
             var at = l.Measured.ToLocalTime();
-            return at.Date == DateTime.Today ? " (о " + at.ToString("H:mm") + ")" : " (" + at.ToString("dd.MM") + ")";
+            return at.Date == DateTime.Today ? " (at " + at.ToString("H:mm", En) + ")" : " (" + at.ToString("d MMM", En) + ")";
         }
 
         static IEnumerable<Item> Lines(IEnumerable<Row> rows, int most)
@@ -114,7 +114,7 @@ namespace LoadTray
         public static string Tip(Snapshot s)
         {
             var top = s.Rows.Where(r => r.Project != "").GroupBy(r => r.Project).OrderByDescending(g => g.Sum(r => r.Cpu)).FirstOrDefault();
-            string text = "ПК " + Percent(s.Cpu) + ", " + Size(s.MemUsed);
+            string text = "PC " + Percent(s.Cpu) + ", " + Size(s.MemUsed);
             if (top != null && Share(top.Sum(r => r.Cpu)) >= 0.01)
                 text += "\n" + (top.Key.Length > 14 ? top.Key.Substring(0, 13) + "…" : top.Key) + " " + Percent(Share(top.Sum(r => r.Cpu))) + ", " + Size(top.Sum(r => r.Mem));
             var most = s.Limits.Where(l => !l.Model).GroupBy(l => l.Who).Select(g => g.Key + " " + Math.Round(g.Max(l => Used(l))) + "%").ToArray();
@@ -156,7 +156,7 @@ namespace LoadTray
             StartPosition = FormStartPosition.Manual;
             AutoScaleMode = AutoScaleMode.None;
             BackColor = Back;
-            Text = "Навантаження";
+            Text = "LoadTray";
             using (var g = Graphics.FromHwnd(IntPtr.Zero)) k = g.DpiX / 96f;
             normal = new Font("Segoe UI", 13 * k, GraphicsUnit.Pixel);
             bold = new Font("Segoe UI Semibold", 13 * k, GraphicsUnit.Pixel);
@@ -255,16 +255,16 @@ namespace LoadTray
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
             if (shot == null)
             {
-                Write(g, "Збираю дані…", normal, Soft, new Rectangle(P(16), 0, Width - P(32), Height), false);
+                Write(g, "Collecting data…", normal, Soft, new Rectangle(P(16), 0, Width - P(32), Height), false);
                 return;
             }
             g.TranslateTransform(0, -scroll);
             int left = P(16), right = Width - P(16), gap = P(20), half = (right - left - gap) / 2;
             double mem = shot.MemUsed / (double)Math.Max(1, shot.MemTotal);
             Meter(g, left, half, "CPU", View.Percent(shot.Cpu), shot.Cpu, Heat(shot.Cpu, .6, .85));
-            Meter(g, left + half + gap, half, "RAM", View.Size(shot.MemUsed) + " із " + View.Size(shot.MemTotal), mem, Heat(mem, .85, .92));
+            Meter(g, left + half + gap, half, "RAM", View.Size(shot.MemUsed) + " of " + View.Size(shot.MemTotal), mem, Heat(mem, .85, .92));
             if (shot.WslSeen)
-                Write(g, "WSL2: " + View.Percent(View.Share(shot.WslCpu)) + " CPU, " + View.Size(shot.WslUsed) + " зайнято + " + View.Size(shot.WslCache) + " кешу",
+                Write(g, "WSL2: " + View.Percent(View.Share(shot.WslCpu)) + " CPU, " + View.Size(shot.WslUsed) + " used + " + View.Size(shot.WslCache) + " cache",
                     small, Dim, new Rectangle(left, P(62), right - left, P(22)), false);
 
             DrawLimits(g, left, right, P(90));
@@ -272,7 +272,7 @@ namespace LoadTray
             int cpuRight = right - P(76), y = P(92) + LimitsHeight();
             Write(g, "CPU", small, Dim, new Rectangle(cpuRight - P(60), y, P(60), P(20)), true);
             Write(g, "RAM", small, Dim, new Rectangle(right - P(70), y, P(70), P(20)), true);
-            Write(g, "% від усього ПК", small, Dim, new Rectangle(left, y, P(200), P(20)), false);
+            Write(g, "% of the whole PC", small, Dim, new Rectangle(left, y, P(200), P(20)), false);
             y = P(116) + LimitsHeight();
             foreach (var i in items)
             {
@@ -307,8 +307,8 @@ namespace LoadTray
             if (limits.Count == 0) return;
             using (var pen = new Pen(Line)) g.DrawLine(pen, left, y, right, y);
             y += P(6);
-            Write(g, "Ліміти", bold, Bright, new Rectangle(left, y, P(150), P(22)), false);
-            Write(g, "до скидання", small, Dim, new Rectangle(right - P(100), y, P(100), P(22)), true);
+            Write(g, "Limits", bold, Bright, new Rectangle(left, y, P(150), P(22)), false);
+            Write(g, "resets in", small, Dim, new Rectangle(right - P(100), y, P(100), P(22)), true);
             y += P(24);
             foreach (var l in limits)
             {
@@ -368,8 +368,8 @@ namespace LoadTray
         {
             var handle = panel.Handle; // the worker needs it for BeginInvoke before the panel is first shown
             var menu = new ContextMenuStrip();
-            menu.Items.Add("Показати", null, delegate { Open(); });
-            var auto = new ToolStripMenuItem("Запускати разом із Windows");
+            menu.Items.Add("Open", null, delegate { Open(); });
+            var auto = new ToolStripMenuItem("Start with Windows");
             auto.Click += delegate
             {
                 using (var key = Registry.CurrentUser.CreateSubKey(RunKey))
@@ -383,9 +383,9 @@ namespace LoadTray
             };
             menu.Items.Add(auto);
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Вийти", null, delegate { ExitThread(); });
+            menu.Items.Add("Exit", null, delegate { ExitThread(); });
             icon.ContextMenuStrip = menu;
-            icon.Text = "Навантаження: збираю дані…";
+            icon.Text = "LoadTray: collecting data…";
             icon.MouseClick += delegate(object s, MouseEventArgs e)
             {
                 // The click on the icon has already closed an open panel by taking the focus from it.

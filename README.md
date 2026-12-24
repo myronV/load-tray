@@ -5,8 +5,6 @@ Made for working with AI agents, when tests and builds run side by side in WSL2 
 
 ![The LoadTray panel](screenshot.png)
 
-The interface is in Ukrainian.
-
 ## What it shows
 
 - CPU and RAM of the whole PC, with WSL2 and its file cache listed separately.
@@ -42,7 +40,7 @@ WSL2 needs `python3`; the Claude limits also need Claude Code installed there an
 
 ## Limitations
 
-- Docker image builds and very short processes are counted under "WSL2: система, Docker, короткі процеси" (WSL2: system, Docker, short processes).
+- Docker image builds and very short processes are counted under "WSL2: system, Docker, short processes".
 - The Claude limit updates only while WSL2 is running, the Codex limit only when Codex is used on this PC.
 - Unity project detection has only been tested with a stand-in process.
 

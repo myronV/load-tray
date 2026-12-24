@@ -1,49 +1,51 @@
 # LoadTray
 
-Іконка в треї Windows, яка показує, що саме навантажує ПК: який проєкт, який контейнер, який процес.
-Зроблена для роботи з AI-агентами, коли в WSL2 і Docker паралельно йдуть тести й збірки.
+A Windows tray icon that shows what is loading your PC: which project, which container, which process.
+Made for working with AI agents, when tests and builds run side by side in WSL2 and Docker.
 
-![Панель LoadTray](screenshot.png)
+![The LoadTray panel](screenshot.png)
 
-## Що показує
+The interface is in Ukrainian.
 
-- CPU і RAM усього ПК, окремо WSL2 та його файловий кеш.
-- Навантаження за проєктами: git-репозиторій, worktree, контейнери, процеси, запущений скрипт (`pnpm test` тощо).
-- Ліміти планів Claude і Codex та час до їх скидання.
+## What it shows
 
-Наведення на іконку дає короткий підсумок, клік відкриває панель, правий клік – автозапуск і вихід.
-Колір іконки: сірий – тихо, зелений – проєкти працюють, жовтий і червоний – ПК перевантажений.
+- CPU and RAM of the whole PC, with WSL2 and its file cache listed separately.
+- Load by project: git repository, worktree, containers, processes and the running script (`pnpm test` and the like).
+- Claude and Codex plan limits, and the time until they reset.
 
-## Встановлення
+Hover over the icon for a short summary, click it to open the panel, right-click for autostart and exit.
+Icon colour: grey means quiet, green means your projects are working, yellow and red mean the PC is under heavy load.
 
-Потрібна Windows 11 (64-біт). Встановлювати нічого не треба: збирає компілятор C#, який уже є у Windows.
+## Installation
+
+You need 64-bit Windows 11. There is nothing to install: the build uses the C# compiler that ships with Windows.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-З'явиться `LoadTray.exe`. Поклади його в постійну папку, запусти й за потреби ввімкни автозапуск правим кліком.
-Windows 11 спершу ховає нові іконки під стрілку `^`, звідти її можна перетягнути на панель завдань.
+This creates `LoadTray.exe`. Put it in a permanent folder, run it, and turn on autostart from the right-click menu if you want it.
+Windows 11 hides new icons behind the `^` arrow at first; drag the icon from there to the taskbar.
 
-## Звідки дані
+## Where the data comes from
 
-| Що | Джерело | Як визначається проєкт |
+| What | Source | How the project is found |
 |---|---|---|
-| Процеси Windows | системний виклик Windows | `-projectPath` для Unity, шляхи в команді, батьківський процес |
-| Процеси WSL2 | `collector.py` читає `/proc` | робоча папка → git-репозиторій |
-| Контейнери | Docker API | шлях у мітках Docker Compose |
-| Ліміти Claude | команда `/usage` Claude Code у WSL2, раз на 10 хвилин | – |
-| Ліміти Codex | журнали сесій Codex на цьому ПК | – |
+| Windows processes | a Windows system call | `-projectPath` for Unity, paths in the command line, the parent process |
+| WSL2 processes | `collector.py` reads `/proc` | working folder → git repository |
+| Containers | Docker API | the path in the Docker Compose labels |
+| Claude limits | the `/usage` command of Claude Code in WSL2, every 10 minutes | – |
+| Codex limits | Codex session logs on this PC | – |
 
-Програма не читає паролів і токенів, нічого не надсилає сама й не будить WSL2, якщо він вимкнений.
-У WSL2 потрібен `python3`; для лімітів Claude – ще й Claude Code з виконаним входом.
+The program does not read passwords or tokens, sends nothing anywhere itself, and does not wake WSL2 when it is off.
+WSL2 needs `python3`; the Claude limits also need Claude Code installed there and signed in.
 
-## Обмеження
+## Limitations
 
-- Збірка Docker-образів і дуже короткі процеси потрапляють у «WSL2: система, Docker, короткі процеси».
-- Ліміт Claude оновлюється, лише поки працює WSL2, ліміт Codex – коли Codex запускали на цьому ПК.
-- Визначення проєктів Unity перевірене лише на тестовому процесі.
+- Docker image builds and very short processes are counted under "WSL2: система, Docker, короткі процеси" (WSL2: system, Docker, short processes).
+- The Claude limit updates only while WSL2 is running, the Codex limit only when Codex is used on this PC.
+- Unity project detection has only been tested with a stand-in process.
 
-## Перевірка
+## Checking it
 
-`LoadTray.exe --check panel.png` друкує кілька замірів текстом і зберігає зображення панелі.
+`LoadTray.exe --check panel.png` prints a sample as text and saves a picture of the panel.
